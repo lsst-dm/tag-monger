@@ -6,6 +6,10 @@ on:
       - main
   pull_request:
 
+permissions:
+  contents: read
+  packages: write
+
 jobs:
   docker:
     runs-on: ubuntu-latest
@@ -20,4 +24,9 @@ jobs:
           dockerfile: Dockerfile
           platforms: linux/amd64
           image: ${{ github.repository }}
-          push: true
+          # PRs from forks and from Dependabot get a read-only GITHUB_TOKEN
+          # and cannot push to ghcr.io, so only build the image for them.
+          push: >-
+            ${{ github.event_name != 'pull_request' ||
+                (github.event.pull_request.head.repo.full_name == github.repository &&
+                 github.actor != 'dependabot[bot]') }}
